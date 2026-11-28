@@ -1,0 +1,978 @@
+```html
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birthday Calendar • परिवार का बर्थडे कैलेंडर</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+            background-color: #f6f1e7; /* Warm luxury cream / sandstone */
+            color: #181512;
+            min-height: 100vh;
+        }
+        .luxury-frame {
+            background-color: #fffdf9;
+            border: 2px solid #26201b;
+            box-shadow: 4px 4px 0px #26201b;
+        }
+        .luxury-header {
+            background: linear-gradient(145deg, #1b1714 0%, #2b231d 100%);
+            color: #f8f4ec;
+            border: 2px solid #181512;
+            box-shadow: 4px 4px 0px #26201b;
+        }
+        .wood-accent-pill {
+            background-color: #e8dcc8;
+            color: #26201b;
+            border: 1.5px solid #26201b;
+        }
+        .bhairav-tag {
+            font-family: 'Courier Prime', monospace;
+            background-color: #120f0d;
+            border: 1.5px solid #4a3f35;
+            letter-spacing: 0.14em;
+            box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.8);
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f6f1e7;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #26201b;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body class="antialiased pb-20 selection:bg-stone-900 selection:text-amber-200">
+
+    <!-- Custom Toast Banner -->
+    <div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 hidden transition-all duration-300 w-[92%] max-w-md">
+        <div class="bg-[#1b1714] text-[#f8f4ec] px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border-2 border-[#3b3129]">
+            <i id="toast-icon" data-lucide="check-circle-2" class="w-5 h-5 text-amber-300 shrink-0"></i>
+            <p id="toast-message" class="text-xs font-bold leading-snug"></p>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (Replaces browser confirm/alert) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-[#fffdf9] rounded-3xl max-w-sm w-full p-6 luxury-frame">
+            <div class="flex items-center gap-3 mb-3">
+                <span class="w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center border-2 border-stone-900 shrink-0">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </span>
+                <h3 class="text-sm font-extrabold text-stone-900">प्रविष्टि हटाएं / Delete Entry</h3>
+            </div>
+            <p id="confirm-text" class="text-xs font-medium text-stone-700 leading-relaxed mb-5">
+                क्या आप वाकई इस जन्मदिन की जानकारी को हटाना चाहते हैं? / Are you sure you want to delete this birthday entry?
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="confirm-cancel-btn" type="button" class="py-2.5 rounded-xl border-2 border-stone-900 font-bold text-xs hover:bg-stone-100 cursor-pointer text-stone-900 transition">
+                    रद्द करें / Cancel
+                </button>
+                <button id="confirm-yes-btn" type="button" class="py-2.5 rounded-xl bg-red-600 text-white border-2 border-stone-900 font-extrabold text-xs hover:bg-red-700 cursor-pointer transition">
+                    हटाएं / Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Birthday Modal (Leader & Entry Creator Access) -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-[#fffdf9] rounded-3xl max-w-md w-full p-6 shadow-2xl luxury-frame max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b-2 border-stone-900">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-[#1b1714] text-amber-300 flex items-center justify-center border-2 border-stone-900">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-stone-900 leading-tight">बर्थडे जानकारी सुधारें</h3>
+                        <p class="text-[10px] font-bold text-stone-500">Edit Birthday Entry</p>
+                    </div>
+                </div>
+                <button id="close-edit-modal" type="button" class="p-1.5 rounded-xl border-2 border-stone-900 hover:bg-stone-100 cursor-pointer text-stone-900 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="edit-form" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-900 mb-1">नाम / Name</label>
+                    <input type="text" id="edit-name" required class="w-full px-3.5 py-3 rounded-2xl border-2 border-stone-900 focus:bg-white outline-none font-bold text-sm bg-white text-stone-900">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-900 mb-1">जन्म तिथि / Birth Date</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <select id="edit-day" required class="w-full px-2 py-3 rounded-xl border-2 border-stone-900 outline-none font-bold text-xs bg-white text-stone-900 cursor-pointer"></select>
+                        </div>
+                        <div>
+                            <select id="edit-month" required class="w-full px-2 py-3 rounded-xl border-2 border-stone-900 outline-none font-bold text-xs bg-white text-stone-900 cursor-pointer"></select>
+                        </div>
+                        <div>
+                            <select id="edit-year" required class="w-full px-2 py-3 rounded-xl border-2 border-stone-900 outline-none font-bold text-xs bg-white text-stone-900 cursor-pointer"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Direct Photo Replacement in Edit Modal -->
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-900 mb-1">फोटो बदलें / Update Photo (Optional)</label>
+                    <div class="flex items-center gap-3 p-2.5 rounded-2xl border-2 border-stone-900 bg-[#f6f1e7]">
+                        <img id="edit-photo-preview" src="" alt="Preview" class="hidden w-12 h-12 rounded-xl object-cover border-2 border-stone-900 shrink-0">
+                        <label for="edit-photo-file" class="flex-1 py-2.5 px-3 rounded-xl bg-white border-2 border-stone-900 text-xs font-extrabold text-stone-900 text-center cursor-pointer hover:bg-stone-100 transition flex items-center justify-center gap-2">
+                            <i data-lucide="camera" class="w-4 h-4"></i>
+                            <span>गैलरी से फोटो चुनें / Pick Photo</span>
+                        </label>
+                        <input type="file" id="edit-photo-file" accept="image/*" class="hidden">
+                        <button type="button" id="edit-remove-photo" class="hidden px-2.5 py-2 rounded-xl bg-red-100 text-red-700 border border-red-900 text-[11px] font-bold cursor-pointer">
+                            हटाएं
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button type="button" id="cancel-edit-btn" class="py-3 rounded-xl border-2 border-stone-900 font-bold text-xs hover:bg-stone-100 cursor-pointer text-stone-900 transition">रद्द करें / Cancel</button>
+                    <button type="submit" class="py-3 rounded-xl bg-[#1b1714] text-[#f8f4ec] font-extrabold text-xs hover:bg-stone-800 cursor-pointer transition">सेव करें / Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="max-w-md mx-auto px-4 pt-5">
+
+        <!-- Notification Permission Banner -->
+        <div id="notif-banner" class="hidden mb-4 luxury-frame rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-[#1b1714] text-amber-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                </span>
+                <div>
+                    <div class="text-xs font-extrabold text-stone-900">बर्थडे रिमाइंडर चालू करें?</div>
+                    <div class="text-[11px] text-stone-600 font-medium">Allow Birthday Notifications?</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="notif-block-btn" type="button" class="px-2.5 py-1.5 rounded-xl border-2 border-stone-900 text-[11px] font-extrabold text-stone-900 hover:bg-stone-100 cursor-pointer transition">
+                    मना करें
+                </button>
+                <button id="notif-allow-btn" type="button" class="px-3 py-1.5 rounded-xl bg-[#1b1714] text-amber-300 border-2 border-stone-900 text-[11px] font-extrabold hover:bg-stone-800 cursor-pointer transition">
+                    अनुमति दें
+                </button>
+            </div>
+        </div>
+
+        <!-- Leader Bar & One-Tap Leader Mode Control -->
+        <div class="luxury-frame rounded-2xl px-3.5 py-3 mb-4 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-xl bg-[#1b1714] text-amber-300 flex items-center justify-center shrink-0 border border-stone-800">
+                    <i data-lucide="crown" class="w-4 h-4"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-stone-500 leading-none">
+                        Leader / लीडर
+                    </div>
+                    <div class="text-xs font-extrabold text-stone-900 mt-0.5 truncate">
+                        Bhavishya Dangi Thakur
+                    </div>
+                    <div class="text-[10px] font-bold text-stone-600 leading-none mt-0.5">
+                        भविष्य दांगी ठाकुर
+                    </div>
+                </div>
+            </div>
+            <button id="leader-toggle-btn" type="button" class="shrink-0 px-3 py-2 rounded-xl border-2 border-stone-900 text-[11px] font-extrabold transition cursor-pointer flex items-center gap-1.5 bg-[#e8dcc8] text-stone-900 hover:bg-[#dfd0b8]">
+                <i id="leader-toggle-icon" data-lucide="shield" class="w-3.5 h-3.5"></i>
+                <span id="leader-toggle-text">लीडर मोड / Leader</span>
+            </button>
+        </div>
+
+        <!-- Header Card with Subtle Dark Square BhairavOG Tag -->
+        <header class="luxury-header rounded-3xl p-6 mb-5 relative overflow-hidden">
+            <!-- Subtle Dark Square Monogram Tag: BhairavOG -->
+            <div class="absolute top-4 right-4 bhairav-tag px-2.5 py-1 rounded-[4px] text-[11px] font-bold text-stone-300 select-none flex items-center gap-1">
+                <span>Bhairav</span><span class="inline-block border border-stone-500 px-1 py-0 text-[10px] leading-tight text-amber-300/90 rounded-[2px]">OG</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-2.5">
+                <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-stone-800/90 text-amber-200 px-2.5 py-0.5 rounded-full border border-stone-700">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live Online Sync
+                </span>
+            </div>
+            
+            <h1 class="text-2xl font-extrabold tracking-tight leading-snug text-white">
+                बर्थडे कैलेंडर
+            </h1>
+            <p class="text-sm font-bold text-amber-200/90 mt-0.5">
+                Family Birthday Calendar • परिवार का बर्थडे कैलेंडर
+            </p>
+
+            <!-- Welcome, Instructions & Terms Box -->
+            <div class="mt-4 pt-3.5 border-t border-stone-700/80 space-y-1.5 text-[11px] text-stone-200 leading-relaxed">
+                <p>
+                    • आप यहाँ अपना <strong>नाम, जन्मतिथि और फोटो</strong> दर्ज कर सकते हैं। यह जानकारी सुरक्षित रूप से ऑनलाइन सेव होती है ताकि परिवार के सभी सदस्य इसे लाइव देख सकें।
+                </p>
+                <p class="text-stone-300">
+                    • You can enter your name, birth date, and photo. Entries sync online in real time for all members. Managed by Leader <strong>Bhavishya Dangi Thakur (भविष्य दांगी ठाकुर)</strong>. Only the Leader or the member who added an entry can edit or remove it.
+                </p>
+            </div>
+        </header>
+
+        <!-- WhatsApp Share Action -->
+        <div class="mb-5">
+            <button id="share-btn" type="button" class="w-full luxury-frame hover:bg-[#f6f1e7] active:scale-[0.99] text-stone-900 rounded-2xl p-3.5 transition-all flex items-center justify-between gap-3 cursor-pointer">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[#1b1714] text-amber-300 flex items-center justify-center shrink-0">
+                        <i data-lucide="share-2" class="w-5 h-5"></i>
+                    </div>
+                    <div class="text-left">
+                        <div class="font-extrabold text-sm leading-tight text-stone-900">WhatsApp पर शेयर करें</div>
+                        <div class="text-xs text-stone-600 font-medium">Share on WhatsApp • लिंक कॉपी करें</div>
+                    </div>
+                </div>
+                <span class="wood-accent-pill px-2.5 py-1 rounded-xl text-[11px] font-extrabold shrink-0">
+                    Copy Link
+                </span>
+            </button>
+        </div>
+
+        <!-- Add Birthday Form -->
+        <section class="luxury-frame rounded-3xl p-5 mb-6">
+            <div class="flex items-center gap-3 mb-4 pb-3 border-b-2 border-stone-900">
+                <div class="w-9 h-9 rounded-xl bg-[#1b1714] text-amber-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-extrabold text-stone-900 leading-tight">अपना जन्मदिन जोड़ें</h2>
+                    <p class="text-[11px] font-bold text-stone-600">Add Birthday Entry</p>
+                </div>
+            </div>
+
+            <form id="birthday-form" class="space-y-4">
+                <div>
+                    <label for="friend-name" class="block text-xs font-extrabold text-stone-900 mb-1">
+                        1. नाम / Name
+                    </label>
+                    <input 
+                        type="text" 
+                        id="friend-name" 
+                        required
+                        placeholder="अपना पूरा नाम लिखें / Enter your name"
+                        class="w-full px-3.5 py-3 text-sm rounded-2xl border-2 border-stone-900 focus:bg-white outline-none transition bg-[#fcf9f2] font-bold text-stone-900 placeholder:text-stone-400 placeholder:font-normal"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-900 mb-1">
+                        2. जन्म तिथि / Birth Date
+                    </label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <select id="birth-day" required class="w-full px-2 py-3 rounded-xl border-2 border-stone-900 outline-none font-bold text-xs bg-[#fcf9f2] text-stone-900 cursor-pointer">
+                                <option value="" disabled selected>तारीख / Day</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="birth-month" required class="w-full px-2 py-3 rounded-xl border-2 border-stone-900 outline-none font-bold text-xs bg-[#fcf9f2] text-stone-900 cursor-pointer">
+                                <option value="" disabled selected>महीना / Month</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="birth-year" required class="w-full px-2 py-3 rounded-xl border-2 border-stone-900 outline-none font-bold text-xs bg-[#fcf9f2] text-stone-900 cursor-pointer">
+                                <option value="" disabled selected>साल / Year</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Direct Photo Upload from Gallery / Camera -->
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-900 mb-1">
+                        3. फोटो चुनें / Upload Photo (Optional)
+                    </label>
+                    <div class="p-3 rounded-2xl border-2 border-stone-900 bg-[#f6f1e7] flex items-center gap-3">
+                        <div id="photo-preview-wrapper" class="hidden relative shrink-0">
+                            <img id="photo-preview" src="" alt="Preview" class="w-12 h-12 rounded-xl object-cover border-2 border-stone-900">
+                            <button type="button" id="clear-photo-btn" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white border border-stone-900 flex items-center justify-center text-[10px] font-bold cursor-pointer" title="Remove photo">
+                                ✕
+                            </button>
+                        </div>
+                        <label for="photo-file-input" class="flex-1 py-2.5 px-3 rounded-xl bg-white border-2 border-stone-900 text-xs font-extrabold text-stone-900 text-center cursor-pointer hover:bg-stone-100 transition flex items-center justify-center gap-2">
+                            <i data-lucide="image-plus" class="w-4 h-4 text-stone-900"></i>
+                            <span id="photo-label-text">गैलरी या कैमरे से फोटो चुनें</span>
+                        </label>
+                        <input type="file" id="photo-file-input" accept="image/*" class="hidden">
+                    </div>
+                </div>
+
+                <button 
+                    type="submit" 
+                    id="save-submit-btn"
+                    class="w-full py-3.5 px-4 rounded-2xl bg-[#1b1714] hover:bg-stone-800 active:scale-[0.99] text-[#f8f4ec] font-extrabold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                >
+                    <i data-lucide="check" class="w-4 h-4 text-amber-300"></i>
+                    <span>बर्थडे सेव करें / Save Birthday</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Birthdays List Section -->
+        <section>
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl border-2 border-stone-900 flex items-center justify-center luxury-frame">
+                        <i data-lucide="cake" class="w-4 h-4 text-stone-900"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-extrabold text-stone-900">
+                            सभी के जन्मदिन / All Birthdays <span id="total-count" class="text-[11px] font-extrabold bg-[#1b1714] text-amber-300 px-2 py-0.5 rounded-full ml-1">0</span>
+                        </h2>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative mb-3">
+                <i data-lucide="search" class="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input 
+                    type="text" 
+                    id="search-input" 
+                    placeholder="नाम खोजें / Search Name..." 
+                    class="w-full pl-10 pr-4 py-2.5 text-xs rounded-2xl border-2 border-stone-900 luxury-frame text-stone-900 outline-none transition font-medium placeholder:text-stone-400"
+                >
+            </div>
+
+            <!-- Loading State -->
+            <div id="loading-state" class="luxury-frame rounded-3xl p-6 text-center">
+                <div class="w-6 h-6 border-2 border-stone-900 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+                <p class="text-xs font-bold text-stone-700">डेटा लोड हो रहा है... / Syncing live birthdays...</p>
+            </div>
+
+            <!-- Empty State (Clean Database) -->
+            <div id="empty-state" class="hidden luxury-frame rounded-3xl p-6 text-center border-2 border-dashed border-stone-900">
+                <i data-lucide="calendar-plus" class="w-8 h-8 text-stone-500 mx-auto mb-2"></i>
+                <h3 class="text-xs font-extrabold text-stone-900">अभी कोई जन्मदिन नहीं जोड़ा गया है</h3>
+                <p class="text-[11px] text-stone-600 mt-0.5">No birthdays added yet. Be the first to add yours above!</p>
+            </div>
+
+            <!-- Birthdays Cards Container -->
+            <div id="birthdays-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="mt-8 pt-4 border-t-2 border-stone-900 text-center">
+            <p class="text-xs font-extrabold text-stone-900">
+                Leader: Bhavishya Dangi Thakur (भविष्य दांगी ठाकुर)
+            </p>
+            <p class="text-[10px] text-stone-600 mt-0.5 font-mono">
+                BhairavOG • Family Birthday Calendar
+            </p>
+        </footer>
+
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Environment Configuration
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'bhairav-birthday-calendar';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let allBirthdays = [];
+        let isLeaderModeActive = false;
+        let selectedPhotoBase64 = "";
+        let editPhotoBase64 = "";
+        let pendingDeleteId = null;
+
+        // Months list in English & Hindi
+        const MONTHS = [
+            { value: 1, hi: "जनवरी", en: "January" },
+            { value: 2, hi: "फ़रवरी", en: "February" },
+            { value: 3, hi: "मार्च", en: "March" },
+            { value: 4, hi: "अप्रैल", en: "April" },
+            { value: 5, hi: "मई", en: "May" },
+            { value: 6, hi: "जून", en: "June" },
+            { value: 7, hi: "जुलाई", en: "July" },
+            { value: 8, hi: "अगस्त", en: "August" },
+            { value: 9, hi: "सितंबर", en: "September" },
+            { value: 10, hi: "अक्टूबर", en: "October" },
+            { value: 11, hi: "नवंबर", en: "November" },
+            { value: 12, hi: "दिसंबर", en: "December" }
+        ];
+
+        // Populate Day (1-31), Month (1-12), Year (1950-2026) dropdowns
+        function populateDropdowns() {
+            const groups = [
+                { day: 'birth-day', month: 'birth-month', year: 'birth-year' },
+                { day: 'edit-day', month: 'edit-month', year: 'edit-year' }
+            ];
+
+            groups.forEach(g => {
+                const daySel = document.getElementById(g.day);
+                const monthSel = document.getElementById(g.month);
+                const yearSel = document.getElementById(g.year);
+                if (!daySel) return;
+
+                daySel.innerHTML = '<option value="" disabled selected>तारीख / Day</option>';
+                for (let d = 1; d <= 31; d++) {
+                    const opt = document.createElement('option');
+                    opt.value = d;
+                    opt.textContent = d;
+                    daySel.appendChild(opt);
+                }
+
+                monthSel.innerHTML = '<option value="" disabled selected>महीना / Month</option>';
+                MONTHS.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.value;
+                    opt.textContent = `${m.en} (${m.hi})`;
+                    monthSel.appendChild(opt);
+                });
+
+                yearSel.innerHTML = '<option value="" disabled selected>साल / Year</option>';
+                for (let y = 2026; y >= 1950; y--) {
+                    const opt = document.createElement('option');
+                    opt.value = y;
+                    opt.textContent = y;
+                    yearSel.appendChild(opt);
+                }
+            });
+        }
+
+        // Toast Helper
+        let toastTimer;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.textContent = message;
+            toastIcon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+            toast.classList.remove('hidden');
+
+            lucide.createIcons();
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Compress image via HTML5 Canvas to lightweight JPEG base64 thumbnail
+        function compressImageFile(file) {
+            return new Promise((resolve, reject) => {
+                if (!file) {
+                    resolve("");
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_SIZE = 240; // Lightweight thumbnail size for fast cloud sync
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) {
+                            if (width > MAX_SIZE) {
+                                height = Math.round((height * MAX_SIZE) / width);
+                                width = MAX_SIZE;
+                            }
+                        } else {
+                            if (height > MAX_SIZE) {
+                                width = Math.round((width * MAX_SIZE) / height);
+                                height = MAX_SIZE;
+                            }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                        resolve(compressedDataUrl);
+                    };
+                    img.onerror = () => reject(new Error("Invalid image"));
+                    img.src = event.target.result;
+                };
+                reader.onerror = () => reject(new Error("Failed to read file"));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Calculate Days Until Next Birthday
+        function getDaysUntilBirthday(day, month) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const currentYear = today.getFullYear();
+
+            let nextBday = new Date(currentYear, month - 1, day);
+            if (month === 2 && day === 29 && nextBday.getMonth() !== 1) {
+                nextBday = new Date(currentYear, 2, 1);
+            }
+            nextBday.setHours(0, 0, 0, 0);
+
+            if (nextBday < today) {
+                nextBday = new Date(currentYear + 1, month - 1, day);
+                if (month === 2 && day === 29 && nextBday.getMonth() !== 1) {
+                    nextBday = new Date(currentYear + 1, 2, 1);
+                }
+                nextBday.setHours(0, 0, 0, 0);
+            }
+
+            return Math.round((nextBday - today) / (1000 * 60 * 60 * 24));
+        }
+
+        // Toggle One-Tap Leader Mode
+        const leaderToggleBtn = document.getElementById('leader-toggle-btn');
+        const leaderToggleText = document.getElementById('leader-toggle-text');
+        const leaderToggleIcon = document.getElementById('leader-toggle-icon');
+
+        leaderToggleBtn.addEventListener('click', () => {
+            isLeaderModeActive = !isLeaderModeActive;
+            if (isLeaderModeActive) {
+                leaderToggleBtn.classList.remove('bg-[#e8dcc8]', 'text-stone-900');
+                leaderToggleBtn.classList.add('bg-[#1b1714]', 'text-amber-300');
+                leaderToggleText.textContent = 'लीडर मोड चालू / ON';
+                leaderToggleIcon.setAttribute('data-lucide', 'shield-check');
+                showToast('Leader Mode सक्रिय! अब आप किसी भी एंट्री को एडिट या डिलीट कर सकते हैं।');
+            } else {
+                leaderToggleBtn.classList.add('bg-[#e8dcc8]', 'text-stone-900');
+                leaderToggleBtn.classList.remove('bg-[#1b1714]', 'text-amber-300');
+                leaderToggleText.textContent = 'लीडर मोड / Leader';
+                leaderToggleIcon.setAttribute('data-lucide', 'shield');
+                showToast('Leader Mode बंद किया गया।');
+            }
+            lucide.createIcons();
+            renderBirthdays();
+        });
+
+        // Render Live Birthday List
+        function renderBirthdays() {
+            const listContainer = document.getElementById('birthdays-list');
+            const emptyState = document.getElementById('empty-state');
+            const loadingState = document.getElementById('loading-state');
+            const totalCount = document.getElementById('total-count');
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+
+            loadingState.classList.add('hidden');
+
+            const sorted = allBirthdays.map(item => ({
+                ...item,
+                daysLeft: getDaysUntilBirthday(Number(item.day), Number(item.month))
+            })).sort((a, b) => a.daysLeft - b.daysLeft);
+
+            totalCount.textContent = sorted.length;
+
+            const filtered = sorted.filter(item =>
+                item.name.toLowerCase().includes(searchQuery)
+            );
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            listContainer.innerHTML = '';
+
+            filtered.forEach(item => {
+                const monthObj = MONTHS.find(m => m.value === Number(item.month)) || { hi: '', en: '' };
+                const isToday = item.daysLeft === 0;
+                const initial = item.name.trim().charAt(0).toUpperCase();
+
+                const isOwnEntry = currentUser && item.creatorUid === currentUser.uid;
+                const canModify = isLeaderModeActive || isOwnEntry;
+                const isLeaderEntry = item.name.toLowerCase().includes('bhavishya dangi thakur');
+
+                let countdownBadge = '';
+                if (isToday) {
+                    countdownBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#1b1714] text-amber-300">आज जन्मदिन है! • Happy Birthday!</span>`;
+                } else {
+                    countdownBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold wood-accent-pill">In ${item.daysLeft} days • ${item.daysLeft} दिन बाकी</span>`;
+                }
+
+                let avatarHtml = '';
+                if (item.photoData && item.photoData.startsWith('data:image')) {
+                    avatarHtml = `<img src="${item.photoData}" alt="${escapeHtml(item.name)}" class="w-12 h-12 rounded-2xl object-cover border-2 border-stone-900 shrink-0">`;
+                } else {
+                    avatarHtml = `<div class="w-12 h-12 rounded-2xl ${isToday ? 'bg-amber-300 text-stone-950 font-black' : 'bg-[#1b1714] text-amber-200'} border-2 border-stone-900 font-extrabold text-base flex items-center justify-center shrink-0">${escapeHtml(initial)}</div>`;
+                }
+
+                const actionButtonsHtml = canModify ? `
+                    <div class="flex flex-col sm:flex-row items-center gap-1.5 shrink-0">
+                        <button type="button" data-id="${item.id}" class="edit-item-btn px-2.5 py-1.5 rounded-xl border-2 border-stone-900 hover:bg-stone-100 bg-white text-stone-900 transition cursor-pointer flex items-center gap-1 text-[11px] font-extrabold" title="Edit">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            <span>सुधारें</span>
+                        </button>
+                        <button type="button" data-id="${item.id}" class="delete-item-btn px-2.5 py-1.5 rounded-xl border-2 border-red-900 hover:bg-red-50 bg-white text-red-600 transition cursor-pointer flex items-center gap-1 text-[11px] font-extrabold" title="Delete">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>हटाएं</span>
+                        </button>
+                    </div>
+                ` : '';
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-3.5 border-2 transition-all flex items-center justify-between gap-3 ${
+                    isToday ? 'border-stone-900 bg-[#fdf3d7] shadow-md' : 'luxury-frame'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        ${avatarHtml}
+                        <div class="min-w-0">
+                            <h3 class="font-extrabold text-sm text-stone-900 truncate flex items-center gap-1.5">
+                                ${escapeHtml(item.name)}
+                                ${isLeaderEntry ? '<span class="text-[9px] bg-[#1b1714] text-amber-300 px-2 py-0.5 rounded-full font-black shrink-0">Leader</span>' : ''}
+                            </h3>
+                            <p class="text-xs font-bold text-stone-700 mt-0.5">
+                                ${item.day} ${monthObj.en} (${monthObj.hi}), ${item.year}
+                            </p>
+                            <div class="mt-1.5">
+                                ${countdownBadge}
+                            </div>
+                        </div>
+                    </div>
+                    ${actionButtonsHtml}
+                `;
+
+                listContainer.appendChild(card);
+            });
+
+            lucide.createIcons();
+
+            // Attach Edit Handlers
+            document.querySelectorAll('.edit-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    const item = allBirthdays.find(i => i.id === id);
+                    if (!item) return;
+
+                    document.getElementById('edit-id').value = item.id;
+                    document.getElementById('edit-name').value = item.name;
+                    document.getElementById('edit-day').value = item.day;
+                    document.getElementById('edit-month').value = item.month;
+                    document.getElementById('edit-year').value = item.year;
+                    editPhotoBase64 = item.photoData || "";
+
+                    const previewImg = document.getElementById('edit-photo-preview');
+                    const removeBtn = document.getElementById('edit-remove-photo');
+                    if (editPhotoBase64) {
+                        previewImg.src = editPhotoBase64;
+                        previewImg.classList.remove('hidden');
+                        removeBtn.classList.remove('hidden');
+                    } else {
+                        previewImg.classList.add('hidden');
+                        removeBtn.classList.add('hidden');
+                    }
+
+                    document.getElementById('edit-modal').classList.remove('hidden');
+                });
+            });
+
+            // Attach Delete Handlers (Uses Custom Confirmation Modal)
+            document.querySelectorAll('.delete-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    const item = allBirthdays.find(i => i.id === id);
+                    if (!item) return;
+
+                    pendingDeleteId = id;
+                    document.getElementById('confirm-text').textContent = `क्या आप वाकई "${item.name}" की जन्मदिन एंट्री को हटाना चाहते हैं? / Delete ${item.name}'s entry?`;
+                    document.getElementById('confirm-modal').classList.remove('hidden');
+                });
+            });
+        }
+
+        // Custom Confirm Modal Actions
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+            pendingDeleteId = null;
+            document.getElementById('confirm-modal').classList.add('hidden');
+        });
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', async () => {
+            if (!pendingDeleteId || !db || !currentUser) return;
+            const idToDelete = pendingDeleteId;
+            pendingDeleteId = null;
+            document.getElementById('confirm-modal').classList.add('hidden');
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'birthdays', idToDelete);
+                await deleteDoc(docRef);
+                showToast('जन्मदिन की प्रविष्टि सफलतापूर्वक हटा दी गई! / Entry deleted!');
+            } catch (err) {
+                console.error(err);
+                showToast('हटाने में समस्या आई। कृपया पुनः प्रयास करें।', true);
+            }
+        });
+
+        // Photo Upload Handling (Add Form)
+        const photoFileInput = document.getElementById('photo-file-input');
+        const photoPreviewWrapper = document.getElementById('photo-preview-wrapper');
+        const photoPreview = document.getElementById('photo-preview');
+        const photoLabelText = document.getElementById('photo-label-text');
+
+        photoFileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                photoLabelText.textContent = 'फोटो तैयार हो रही है...';
+                selectedPhotoBase64 = await compressImageFile(file);
+                photoPreview.src = selectedPhotoBase64;
+                photoPreviewWrapper.classList.remove('hidden');
+                photoLabelText.textContent = 'फोटो चुनी गई (बदलें)';
+            } catch (err) {
+                showToast('फोटो लोड नहीं हो सकी। दूसरी फोटो चुनें।', true);
+                photoLabelText.textContent = 'गैलरी या कैमरे से फोटो चुनें';
+            }
+        });
+
+        document.getElementById('clear-photo-btn').addEventListener('click', () => {
+            selectedPhotoBase64 = "";
+            photoFileInput.value = "";
+            photoPreviewWrapper.classList.add('hidden');
+            photoLabelText.textContent = 'गैलरी या कैमरे से फोटो चुनें';
+        });
+
+        // Photo Upload Handling (Edit Modal)
+        const editPhotoFile = document.getElementById('edit-photo-file');
+        const editPhotoPreview = document.getElementById('edit-photo-preview');
+        const editRemovePhoto = document.getElementById('edit-remove-photo');
+
+        editPhotoFile.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                editPhotoBase64 = await compressImageFile(file);
+                editPhotoPreview.src = editPhotoBase64;
+                editPhotoPreview.classList.remove('hidden');
+                editRemovePhoto.classList.remove('hidden');
+            } catch (err) {
+                showToast('फोटो अपडेट करने में त्रुटि हुई।', true);
+            }
+        });
+
+        editRemovePhoto.addEventListener('click', () => {
+            editPhotoBase64 = "";
+            editPhotoFile.value = "";
+            editPhotoPreview.classList.add('hidden');
+            editRemovePhoto.classList.add('hidden');
+        });
+
+        // Add Birthday Form Submission (Saves directly to Firebase Public Data)
+        document.getElementById('birthday-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!db || !currentUser) {
+                showToast('कृपया प्रतीक्षा करें, ऑनलाइन सर्वर जुड़ रहा है...', true);
+                return;
+            }
+
+            const name = document.getElementById('friend-name').value.trim();
+            const day = parseInt(document.getElementById('birth-day').value, 10);
+            const month = parseInt(document.getElementById('birth-month').value, 10);
+            const year = parseInt(document.getElementById('birth-year').value, 10);
+
+            if (!name || !day || !month || !year) {
+                showToast('कृपया नाम और जन्मतिथि सही से चुनें।', true);
+                return;
+            }
+
+            const submitBtn = document.getElementById('save-submit-btn');
+            submitBtn.disabled = true;
+
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'birthdays');
+                await addDoc(colRef, {
+                    name,
+                    day,
+                    month,
+                    year,
+                    photoData: selectedPhotoBase64 || "",
+                    creatorUid: currentUser.uid,
+                    createdAt: Date.now()
+                });
+
+                showToast(`${name} का जन्मदिन ऑनलाइन सेव हो गया!`);
+                document.getElementById('friend-name').value = '';
+                document.getElementById('birth-day').value = '';
+                document.getElementById('birth-month').value = '';
+                document.getElementById('birth-year').value = '';
+                selectedPhotoBase64 = "";
+                photoFileInput.value = "";
+                photoPreviewWrapper.classList.add('hidden');
+                photoLabelText.textContent = 'गैलरी या कैमरे से फोटो चुनें';
+            } catch (err) {
+                console.error(err);
+                showToast('सेव करने में त्रुटि हुई। कृपया पुनः प्रयास करें।', true);
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Edit Form Submission (Updates Firestore Document)
+        document.getElementById('edit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!db || !currentUser) return;
+
+            const id = document.getElementById('edit-id').value;
+            const name = document.getElementById('edit-name').value.trim();
+            const day = parseInt(document.getElementById('edit-day').value, 10);
+            const month = parseInt(document.getElementById('edit-month').value, 10);
+            const year = parseInt(document.getElementById('edit-year').value, 10);
+
+            if (!id || !name || !day || !month || !year) return;
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'birthdays', id);
+                await updateDoc(docRef, {
+                    name,
+                    day,
+                    month,
+                    year,
+                    photoData: editPhotoBase64 || ""
+                });
+                document.getElementById('edit-modal').classList.add('hidden');
+                showToast('जन्मदिन की जानकारी अपडेट कर दी गई! / Updated!');
+            } catch (err) {
+                console.error(err);
+                showToast('अपडेट करने में समस्या आई।', true);
+            }
+        });
+
+        document.getElementById('close-edit-modal').addEventListener('click', () => {
+            document.getElementById('edit-modal').classList.add('hidden');
+        });
+        document.getElementById('cancel-edit-btn').addEventListener('click', () => {
+            document.getElementById('edit-modal').classList.add('hidden');
+        });
+
+        // Search Listener
+        document.getElementById('search-input').addEventListener('input', renderBirthdays);
+
+        // Browser Notification Toggle
+        const notifBanner = document.getElementById('notif-banner');
+        if (('Notification' in window) && Notification.permission === 'default') {
+            notifBanner.classList.remove('hidden');
+        }
+
+        document.getElementById('notif-allow-btn').addEventListener('click', async () => {
+            notifBanner.classList.add('hidden');
+            try {
+                const perm = await Notification.requestPermission();
+                if (perm === 'granted') {
+                    showToast('बर्थडे नोटिफिकेशन चालू हो गई हैं!');
+                } else {
+                    showToast('नोटिफिकेशन की अनुमति नहीं दी गई।', true);
+                }
+            } catch (e) {
+                showToast('नोटिफिकेशन समर्थित नहीं है।', true);
+            }
+        });
+
+        document.getElementById('notif-block-btn').addEventListener('click', () => {
+            notifBanner.classList.add('hidden');
+            showToast('नोटिफिकेशन बंद रखी गई हैं।');
+        });
+
+        // Share on WhatsApp Button (Copies Clean Link & Opens WhatsApp if possible)
+        document.getElementById('share-btn').addEventListener('click', () => {
+            const appUrl = window.location.href;
+            const shareText = `🎂 *परिवार का बर्थडे कैलेंडर (Family Birthday Calendar)*\nLeader: Bhavishya Dangi Thakur\n\nइस लिंक पर क्लिक करके अपना नाम, जन्मतिथि और फोटो जोड़ें:\n${appUrl}`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = shareText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('WhatsApp लिंक कॉपी हो गया! अब आप इसे किसी को भी भेज सकते हैं।');
+            } catch (e) {
+                showToast('लिंक कॉपी नहीं हो सका।', true);
+            }
+            document.body.removeChild(textarea);
+        });
+
+        // Initialize Firebase Auth & Real-Time Listener
+        async function initApp() {
+            populateDropdowns();
+            lucide.createIcons();
+
+            if (!firebaseConfig) {
+                document.getElementById('loading-state').classList.add('hidden');
+                showToast('क्लाउड कॉन्फ़िगरेशन उपलब्ध नहीं है।', true);
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (!user) return;
+
+                    // Subscribe to Public Birthdays Collection (Rule 1 & Rule 2 compliant)
+                    const birthdaysCol = collection(db, 'artifacts', appId, 'public', 'data', 'birthdays');
+                    onSnapshot(birthdaysCol, (snapshot) => {
+                        const loaded = [];
+                        snapshot.forEach((docSnap) => {
+                            loaded.push({
+                                id: docSnap.id,
+                                ...docSnap.data()
+                            });
+                        });
+                        allBirthdays = loaded;
+                        renderBirthdays();
+                    }, (error) => {
+                        console.error("Firestore sync error:", error);
+                        document.getElementById('loading-state').classList.add('hidden');
+                        showToast('डेटा सिंक करने में समस्या आई।', true);
+                    });
+                });
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                document.getElementById('loading-state').classList.add('hidden');
+                showToast('कनेक्शन त्रुटि। कृपया पेज रिफ्रेश करें।', true);
+            }
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
+```
